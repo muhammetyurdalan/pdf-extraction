@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="426 426 1080 1080">
+  <defs>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="860" y1="498" x2="618" y2="1283"><stop offset="0" stop-color="#1f66a8"/><stop offset=".3" stop-color="#1f5590"/><stop offset="1" stop-color="#0d1a38"/></linearGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="1314" y1="760" x2="700" y2="1434"><stop offset="0" stop-color="#1a72b4"/><stop offset=".5" stop-color="#1b3b74"/><stop offset="1" stop-color="#0d1a38"/></linearGradient>
+    <linearGradient id="fold" gradientUnits="userSpaceOnUse" x1="1115" y1="700" x2="1216" y2="598"><stop offset="0" stop-color="#2430a4"/><stop offset=".5" stop-color="#1d6ab5"/><stop offset="1" stop-color="#149ccb"/></linearGradient>
+    <linearGradient id="ring" x1=".15" y1=".9" x2=".85" y2=".1"><stop offset="0" stop-color="#2739ab"/><stop offset=".5" stop-color="#1d74ba"/><stop offset="1" stop-color="#07b7d0"/></linearGradient>
+    <linearGradient id="arrow" gradientUnits="userSpaceOnUse" x1="630" y1="1390" x2="1190" y2="790"><stop offset="0" stop-color="#2739b0"/><stop offset=".45" stop-color="#1d74bd"/><stop offset="1" stop-color="#0fc2d6"/></linearGradient>
+    <linearGradient id="dark" gradientUnits="userSpaceOnUse" x1="726" y1="0" x2="900" y2="0"><stop offset="0" stop-color="#1b2a63"/><stop offset="1" stop-color="#1a7dbd"/></linearGradient>
+    <linearGradient id="line" x1="0" x2="1"><stop offset="0" stop-color="#2739b0"/><stop offset="1" stop-color="#0bbcd2"/></linearGradient>
+  </defs>
+  <rect x="426" y="426" width="1080" height="1080" rx="220" fill="#fff"/>
+  <path fill="url(#left)" d="M618 1283V566a68 68 0 0 1 68-68h406l13 68a27 27 0 0 0-27-27H685a27 27 0 0 0-27 27v678l-39 39Z"/>
+  <path fill="url(#right)" d="M1314 727v637a69 69 0 0 1-68 69H666l37-37q2-2 5-2h538a29 29 0 0 0 29-30V732a24 24 0 0 0-24-24Z"/>
+  <path fill="#1b3a6b" opacity=".18" d="M1078 539a27 27 0 0 1 27 27v91a51 51 0 0 0 51 51h95a24 24 0 0 1 24 24v6q-13-4-24-4h-119a54 54 0 0 1-54-54Z"/>
+  <path fill="url(#fold)" d="M1055 498h37q26 1 46 21l156 157q20 21 20 51v58c0-50-24-77-63-77h-95a51 51 0 0 1-51-51v-91c0-41-20-68-50-68Z"/>
+  <path fill="#25508f" d="M1040 498h15c30 0 50 27 50 68q-1-27-27-27-8-29-38-41ZM1251 708c39 0 63 27 63 77q-9-40-39-47v-6a24 24 0 0 0-24-24Z"/>
+  <path fill="url(#arrow)" d="m618 1331 451-469-38-38 176-53-44 180-39-38-504 521h-2Z"/>
+  <path fill="#1b3a8f" opacity=".1" d="m1207 771-44 180-39-38-504 521 50-103Z"/>
+  <circle cx="831.5" cy="842.5" r="79.5" fill="none" stroke="url(#ring)" stroke-width="53"/>
+  <circle cx="1100.5" cy="1211" r="79.5" fill="none" stroke="url(#ring)" stroke-width="53"/>
+  <path fill="url(#dark)" d="M736 991h165l-20 20H736a10 10 0 0 1 0-20ZM736 1042h116l-20 21h-96a10 10 0 0 1 0-21ZM736 1093h67l-21 21h-46a10 10 0 0 1 0-21Z"/>
+  <path fill="url(#line)" d="M1095 991h101a10 10 0 0 1 0 20h-121ZM1045 1042h151a10 10 0 0 1 0 21h-171Z"/>
+  <path fill="url(#line)" d="M926 1164h22a10 10 0 0 1 0 21h-42ZM876 1216h72a10 10 0 0 1 0 21h-93ZM827 1267h121a10 10 0 0 1 0 21H807Z"/>
+</svg>

@@ -1,0 +1,4 @@
+-r requirements.txt
+
+# Testlerde sentetik fatura PDF'i üretmek için
+reportlab

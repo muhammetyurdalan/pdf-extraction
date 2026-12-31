@@ -1,0 +1,6 @@
+{
+  "User": {
+    "is_active": ["ADMIN"],
+    "created_at": ["ADMIN"]
+  }
+}
