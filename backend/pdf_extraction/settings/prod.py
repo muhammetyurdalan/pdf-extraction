@@ -3,9 +3,9 @@ from dj_database_url import parse
 from pdf_extraction.settings.base import *
 
 
-for key in ('SECRET_KEY', 'DATABASE_URL'):
-    if not env(key):
-        raise ImproperlyConfigured(f'{key} environment variable is required')
+missing = [key for key in ('SECRET_KEY', 'DATABASE_URL') if not env(key)]
+if missing:
+    raise ImproperlyConfigured(f'Missing environment variables: {", ".join(missing)}')
 
 
 # Security Settings
