@@ -147,7 +147,10 @@ def read_vats(content):
             continue
         try:
             vat = Vat(**parse_row(cells, book.datemode))
-            vat.full_clean(validate_unique=False, validate_constraints=False)
+            # The company is set by the caller
+            vat.full_clean(
+                exclude=['company'], validate_unique=False, validate_constraints=False
+            )
             if vat.missing_fields:
                 raise ValidationError({f: 'required' for f in vat.missing_fields})
         except ValidationError as error:

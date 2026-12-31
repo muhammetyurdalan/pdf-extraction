@@ -83,3 +83,9 @@ export const LogoutIcon = (p: Props) => (
   </Icon>
 )
 export const BackIcon = (p: Props) => <Icon {...p}><path d="M15 5l-7 7 7 7" /></Icon>
+export const CompanyIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M4 21V5l9-2v18M13 9h7v12M2 21h20" />
+    <path d="M8 8.5h1M8 12.5h1M8 16.5h1M16.5 13h.5M16.5 17h.5" />
+  </Icon>
+)

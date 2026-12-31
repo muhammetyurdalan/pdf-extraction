@@ -21,6 +21,22 @@ class SignIn:
 
 
 @sb.input
+class RegisterCompany:
+    company_name: str = required('255 chars max')
+    tax_number: str = required('10 (VKN) or 11 (TCKN) digits')
+    first_name: str = required('50 chars max')
+    last_name: str = required('50 chars max')
+    email: str = required('100 chars max')
+    password: str = required('8 chars min')
+
+
+@sb.input
+class UpdateCompany:
+    name: str = required('255 chars max')
+    tax_number: str = required('10 (VKN) or 11 (TCKN) digits')
+
+
+@sb.input
 class CreateUser:
     email: str = required('100 chars max')
     password: str = required('8 chars min')

@@ -10,7 +10,23 @@ export interface Look {
   surfaceColor: string
 }
 
+export interface Company {
+  name: string
+  /** Null until the admin of a company from before registration fills it in */
+  taxNumber: string | null
+}
+
+export interface Registration {
+  companyName: string
+  taxNumber: string
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
 export interface User extends Look {
+  company: Company
   id: string
   email: string
   firstName: string
@@ -77,7 +93,7 @@ export interface VatFilters {
 export type Direction = 'ASC_NULLS_LAST' | 'DESC_NULLS_LAST'
 
 const TOKEN_KEY = 'pdf-extraction-token'
-const SIGNED_OUT_CODES = ['ERR002', 'ERR003', 'ERR010']
+const SIGNED_OUT_CODES = ['ERR002', 'ERR003', 'ERR010', 'ERR029']
 
 let token = localStorage.getItem(TOKEN_KEY)
 let onSignedOut = () => {}
@@ -158,7 +174,7 @@ async function request<T>(query: string, variables: Record<string, unknown> = {}
 }
 
 const USER = `id email firstName lastName name role isActive
-  colorScheme primaryColor surfaceColor`
+  colorScheme primaryColor surfaceColor company { name taxNumber }`
 const VAT = `id invoiceDate invoiceSeries invoiceNumber sellerName sellerTaxNumber
   goodsDescription goodsQuantity netAmount vatAmount nonWithheldVatAmount
   withheldVatAmount deductedVatAmount customsNumber period`
@@ -169,6 +185,15 @@ export const api = {
       'mutation($data: SignIn!) { signIn(data: $data) { token } }',
       { data },
     ).then((r) => r.signIn.token),
+
+  registerCompany: (data: Registration) =>
+    request<{ registerCompany: { token: string } }>(
+      'mutation($data: RegisterCompany!) { registerCompany(data: $data) { token } }',
+      { data },
+    ).then((r) => r.registerCompany.token),
+
+  updateCompany: (data: { name: string; taxNumber: string }) =>
+    request('mutation($data: UpdateCompany!) { updateCompany(data: $data) { id } }', { data }),
 
   user: () => request<{ user: User }>(`{ user { ${USER} } }`).then((r) => r.user),
 

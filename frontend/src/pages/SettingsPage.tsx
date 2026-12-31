@@ -3,6 +3,7 @@ import { Navigate, NavLink, Route, Routes } from 'react-router'
 import type { User } from '../api'
 import { getSettingsPages } from '../components/Layout'
 import { AccountPage } from './AccountPage'
+import { CompanyPage } from './CompanyPage'
 import { UsersPage } from './UsersPage'
 
 /** A frameless menu on the soft fill and the open page beside it. */
@@ -20,6 +21,10 @@ export function SettingsPage({ user }: { user: User }) {
       </nav>
       <div className="settings-content">
         <Routes>
+          <Route
+            path="kurum"
+            element={<CompanyPage company={user.company} canEdit={user.role === 'ADMIN'} />}
+          />
           {user.role === 'ADMIN' && (
             <Route path="kullanicilar" element={<UsersPage currentUserId={user.id} />} />
           )}

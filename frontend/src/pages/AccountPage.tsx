@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { api, type User } from '../api'
 import { Field } from '../components/Dialog'
-import { getErrorText, ROLES } from '../text'
+import { Result } from '../components/Result'
+import { ROLES } from '../text'
 
 /** Own name and password. */
 export function AccountPage({ user }: { user: User }) {
@@ -16,21 +17,6 @@ export function AccountPage({ user }: { user: User }) {
         <PasswordForm email={user.email} />
       </div>
     </>
-  )
-}
-
-function Result({ error, success }: { error: unknown; success?: string | false }) {
-  if (error) {
-    return (
-      <p className="error" role="alert">
-        {getErrorText(error)}
-      </p>
-    )
-  }
-  return (
-    <p className="success" role="status">
-      {success}
-    </p>
   )
 }
 

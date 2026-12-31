@@ -3,13 +3,23 @@ import { Link, NavLink, useLocation } from 'react-router'
 import type { User } from '../api'
 import { ROLES } from '../text'
 import { GlobalSearch } from './GlobalSearch'
-import { AccountIcon, BackIcon, FileIcon, LogoutIcon, PaletteIcon, SettingsIcon, UserIcon } from './icons'
+import {
+  AccountIcon,
+  BackIcon,
+  CompanyIcon,
+  FileIcon,
+  LogoutIcon,
+  PaletteIcon,
+  SettingsIcon,
+  UserIcon,
+} from './icons'
 import { Popover } from './Popover'
 import { ThemeDrawer, useLook } from './ThemeDrawer'
 
 export const SETTINGS_PATH = '/ayarlar'
 
 export const getSettingsPages = (user: User) => [
+  { to: `${SETTINGS_PATH}/kurum`, label: 'Kurum', icon: CompanyIcon },
   ...(user.role === 'ADMIN'
     ? [{ to: `${SETTINGS_PATH}/kullanicilar`, label: 'Kullanıcılar', icon: UserIcon }]
     : []),
@@ -106,6 +116,7 @@ function ProfileMenu({ user, onSignOut }: { user: User; onSignOut: () => void })
         <>
           <div className="profile-head">
             <strong>{name}</strong>
+            <small>{user.company.name}</small>
             <small>{ROLES[user.role]}</small>
           </div>
           <hr />

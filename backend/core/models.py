@@ -5,7 +5,7 @@ from django.db import models
 from strawberry_django.descriptors import model_property
 from typing import Optional
 from core import enums
-from core.managers import UserManager
+from core.managers import CompanyManager, UserManager
 
 
 ZERO = Decimal('0.00')
@@ -27,7 +27,32 @@ validate_color = RegexValidator(r'^#[0-9A-F]{6}\Z', 'Renk #RRGGBB olmalı')
 validate_period = RegexValidator(r'^20\d{2}(0[1-9]|1[0-2])\Z', 'Dönem YYYYAA olmalı')
 
 
+class Company(models.Model):
+    """A tenant. Users and VAT rows belong to exactly one."""
+    name = models.CharField('Unvan', max_length=255)
+    # Empty only for the company that was made for the data before companies
+    tax_number = models.CharField(
+        'VKN / TCKN', max_length=11, unique=True, null=True, blank=True,
+        validators=[validate_tax_number]
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Kurum'
+        verbose_name_plural = 'Kurumlar'
+
+    def __str__(self):
+        return self.name
+
+
 class User(AbstractBaseUser):
+    company = models.ForeignKey(
+        Company, on_delete=models.PROTECT, null=True, blank=True,
+        related_name='users', verbose_name='Kurum'
+    )
+    # Runs the platform: may use the Django admin and sees every company there.
+    # Not the same as the ADMIN role, which is the admin of one company.
+    is_superuser = models.BooleanField('Platform yöneticisi', default=False)
     role = models.CharField(max_length=10, choices=enums.Role.choices)
     email = models.EmailField(max_length=100, unique=True)
     first_name = models.CharField(max_length=50)
@@ -57,14 +82,14 @@ class User(AbstractBaseUser):
         return self.name.strip() or self.email
 
     def has_perm(self, perm, obj=None):
-        return True
+        return self.is_active and self.is_superuser
 
     def has_module_perms(self, app_label):
-        return True
+        return self.is_active and self.is_superuser
 
     @property
     def is_staff(self):
-        return self.role == 'ADMIN'
+        return self.is_superuser
 
     @model_property(only=['first_name', 'last_name'])
     def name(self) -> Optional[str]:
@@ -73,6 +98,9 @@ class User(AbstractBaseUser):
 
 class Vat(models.Model):
     """A row of the deductible VAT list (İndirilecek KDV Listesi)."""
+    company = models.ForeignKey(
+        Company, on_delete=models.PROTECT, related_name='vats', verbose_name='Kurum'
+    )
     # verbose_name values are the column headers of the official Excel list
     invoice_date = models.DateField(
         'Alış Faturasının Tarihi', null=True, blank=True
@@ -123,14 +151,18 @@ class Vat(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = CompanyManager()
+
     class Meta:
         verbose_name = 'KDV Kaydı'
         verbose_name_plural = 'İndirilecek KDV Listesi'
         ordering = ['invoice_date', 'id']
-        indexes = [models.Index(fields=['period', 'invoice_date'])]
+        indexes = [models.Index(fields=['company', 'period', 'invoice_date'])]
         constraints = [
             models.UniqueConstraint(
-                fields=['seller_tax_number', 'invoice_series', 'invoice_number'],
+                fields=[
+                    'company', 'seller_tax_number', 'invoice_series', 'invoice_number'
+                ],
                 # Rows with an unread number cannot be compared
                 condition=~(models.Q(seller_tax_number='') | models.Q(invoice_number='')),
                 name='unique_seller_invoice'

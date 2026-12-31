@@ -5,7 +5,7 @@ from django.contrib.auth.forms import ReadOnlyPasswordHashField
 from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from core.models import User, Vat
+from core.models import Company, User, Vat
 
 
 class UserCreateForm(forms.ModelForm):
@@ -14,7 +14,7 @@ class UserCreateForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['email', 'role', 'first_name', 'last_name']
+        fields = ['email', 'company', 'role', 'first_name', 'last_name']
 
     def clean_email(self):
         return User.objects.normalize_email(self.cleaned_data['email']).lower()
@@ -40,7 +40,10 @@ class UserUpdateForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['email', 'password', 'role', 'first_name', 'last_name', 'is_active']
+        fields = [
+            'email', 'password', 'company', 'role', 'first_name', 'last_name',
+            'is_active', 'is_superuser'
+        ]
 
     def clean_email(self):
         return User.objects.normalize_email(self.cleaned_data['email']).lower()
@@ -49,8 +52,8 @@ class UserUpdateForm(forms.ModelForm):
 class UserAdmin(BaseUserAdmin):
     form = UserUpdateForm
     add_form = UserCreateForm
-    list_display = ['id', 'email', 'role', 'first_name', 'last_name', 'is_active']
-    list_filter = ['role', 'is_active']
+    list_display = ['id', 'email', 'company', 'role', 'first_name', 'last_name', 'is_active']
+    list_filter = ['company', 'role', 'is_active']
     fieldsets = [(None, {'fields': UserUpdateForm.Meta.fields})]
     add_fieldsets = [
         (
@@ -70,12 +73,18 @@ admin.site.register(User, UserAdmin)
 admin.site.unregister(Group)
 
 
+@admin.register(Company)
+class CompanyAdmin(admin.ModelAdmin):
+    list_display = ['name', 'tax_number', 'created_at']
+    search_fields = ['name', 'tax_number']
+
+
 @admin.register(Vat)
 class VatAdmin(admin.ModelAdmin):
     list_display = [
-        'invoice_date', 'invoice_number', 'seller_name', 'net_amount',
+        'company', 'invoice_date', 'invoice_number', 'seller_name', 'net_amount',
         'vat_amount', 'period'
     ]
-    list_filter = ['period']
+    list_filter = ['company', 'period']
     search_fields = ['invoice_number', 'seller_name', 'seller_tax_number']
-    raw_id_fields = ['created_by']
+    raw_id_fields = ['company', 'created_by']

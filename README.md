@@ -12,7 +12,6 @@ e-Fatura / e-Arşiv PDF'lerini okuyup "İndirilecek KDV Listesi" tablosuna yazar
 cd backend
 python3.15 -m venv venv && ./venv/bin/pip install -r requirements-dev.txt
 ./venv/bin/python manage.py migrate
-./venv/bin/python manage.py createsuperuser     # ilk ADMIN kullanıcı
 ./venv/bin/python manage.py runserver 8010
 
 cd frontend                                      # ikinci terminal
@@ -28,23 +27,33 @@ Test: `cd backend && DJANGO_SETTINGS_MODULE=pdf_extraction.settings.test ./venv/
 1. Repoyu Vercel'e tek proje olarak bağlayın. Root Directory repo kökü kalsın.
 2. Bir PostgreSQL 15+ veritabanı ekleyin (ör. Vercel Marketplace > Neon). `DATABASE_URL` tanımlı olmalı.
 3. Environment Variables: `SECRET_KEY` ve `JWT_SECRET` (ayrı, rastgele), özel domain varsa `ALLOWED_HOSTS`.
-4. Tabloları ve ilk kullanıcıyı kendi bilgisayarınızdan oluşturun. Migration'lar deploy sırasında **otomatik çalışmaz**; model her değiştiğinde ilk komutu tekrarlayın.
+4. Tabloları kendi bilgisayarınızdan oluşturun. Migration'lar deploy sırasında **otomatik çalışmaz**; model her değiştiğinde ilk komutu tekrarlayın.
 
    ```bash
    cd backend
    DATABASE_URL='postgres://...' ./venv/bin/python manage.py migrate
-   DATABASE_URL='postgres://...' ./venv/bin/python manage.py createsuperuser
+   DATABASE_URL='postgres://...' ./venv/bin/python manage.py createsuperuser   # yalnızca Django admin için
    ```
 
 Django admin: `/api/admin/`. Sağlık kontrolü: `/api/health-check/`.
 
+## Kurumlar (multi-tenancy)
+
+- Her kullanıcı ve KDV kaydı tek bir kuruma (`Company`) aittir. Kurum istekten değil, giriş yapan kullanıcıdan okunur.
+- Yeni kurum giriş sayfasındaki "Kurum olarak kaydol" ile açılır; kaydolan kişi o kurumun ADMIN'i olur. Diğer kullanıcıları ADMIN ekler. Aynı VKN/TCKN ile ikinci kurum açılamaz.
+- Resolver'larda her sorgu `Model.objects.of(user)` ile başlar. Yeni eklenen her API ucu `core/tests/test_companies.py` içinde sınıflandırılıp test edilmelidir, yoksa test kırılır.
+- Django admin yalnızca `is_superuser` kullanıcılara açıktır ve **bütün kurumları** gösterir. `createsuperuser` ile açılan hesabın kurumu yoktur, siteye giriş yapamaz.
+- PostgreSQL RLS kullanılmaz: lokaldeki SQLite'ta yoktur, Neon'un varsayılan rolü RLS'i atlar.
+
 ## Roller
+
+Roller kurum içindir.
 
 | | ADMIN | MANAGER | ACCOUNTANT |
 |---|---|---|---|
 | Listeleme, içe/dışa aktarma, ekleme, düzenleme | ✓ | ✓ | ✓ |
 | Kayıt silme | ✓ | ✓ | |
-| Kullanıcı yönetimi | ✓ | | |
+| Kullanıcı yönetimi, kurum bilgileri | ✓ | | |
 | Kendi profili, şifresi ve görünümü | ✓ | ✓ | ✓ |
 
 ## PDF okuma

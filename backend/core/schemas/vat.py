@@ -32,7 +32,8 @@ class Query:
     @sbd.field(description='ALL')
     @permission_required('ALL')
     async def vat(root, info: Info, id: sb.ID) -> Optional[outputs.Vat]:
-        return await manager.select_related('created_by').filter(pk=id).afirst()
+        vats = manager.of(info.context.user).select_related('created_by')
+        return await vats.filter(pk=id).afirst()
 
     @sbd.field(description='ALL')
     @permission_required('ALL')
@@ -42,7 +43,7 @@ class Query:
         ordering: Optional[List[outputs.VatOrder]] = sb.UNSET,
         pagination: Optional[OffsetPaginationInput] = sb.UNSET
     ) -> outputs.VatsPaginated:
-        vats = manager.all()
+        vats = manager.of(info.context.user)
         if filters:
             vats = sbd.filters.apply(filters, vats, info)
         requested = utils.get_requested_fields(info)
@@ -59,14 +60,14 @@ class Query:
     @sb.field(description='ALL. Periods that have records, newest first')
     @permission_required('ALL')
     async def vat_periods(root, info: Info) -> List[str]:
-        periods = manager.exclude(period='').order_by('-period')
+        periods = manager.of(info.context.user).exclude(period='').order_by('-period')
         periods = periods.values_list('period', flat=True)
         return [period async for period in periods.distinct()]
 
     @sb.field(description='ALL. Sellers that have records, by name')
     @permission_required('ALL')
     async def vat_sellers(root, info: Info) -> List[outputs.Seller]:
-        sellers = manager.exclude(seller_tax_number='').order_by()
+        sellers = manager.of(info.context.user).exclude(seller_tax_number='').order_by()
         sellers = sellers.values_list('seller_tax_number').annotate(name=Max('seller_name'))
         return [
             outputs.Seller(name=name, tax_number=number)
@@ -79,7 +80,7 @@ class Query:
         root, info: Info,
         filters: Optional[outputs.VatFilter] = sb.UNSET
     ) -> outputs.FileResponse:
-        vats = manager.all()
+        vats = manager.of(info.context.user)
         if filters:
             vats = sbd.filters.apply(filters, vats, info)
         return await s2a(export)(vats)
@@ -103,7 +104,7 @@ def import_invoice(data, user):
     invoice = extractors.extract_invoice(
         content, data.period or None, bool(data.allow_missing)
     )
-    vat = Vat(**invoice.fields, created_by=user)
+    vat = Vat(**invoice.fields, company=user.company, created_by=user)
     return utils.save_instance(vat, 'ERR015'), invoice.warnings
 
 
@@ -114,11 +115,13 @@ def get_key(vat):
 def import_list(data, user):
     rows = excel.read_vats(utils.read_upload(data.file))
     numbers = {vat.invoice_number for vat in rows}
-    existing = {get_key(vat) for vat in manager.filter(invoice_number__in=numbers)}
+    known = manager.of(user).filter(invoice_number__in=numbers)
+    existing = {get_key(vat) for vat in known}
     vats = []
     for vat in rows:
         if get_key(vat) not in existing:
             existing.add(get_key(vat))
+            vat.company = user.company
             vat.created_by = user
             vats.append(vat)
     try:
@@ -139,7 +142,8 @@ class Mutation:
         root, info: Info,
         data: inputs.CreateVat
     ) -> outputs.Vat:
-        vat = Vat(created_by=info.context.user)
+        user = info.context.user
+        vat = Vat(company=user.company, created_by=user)
         utils.set_attributes(vat, data)
         check(not vat.missing_fields, 'ERR014', fields=vat.missing_fields)
         return await s2a(utils.save_instance)(vat, 'ERR015')
@@ -150,7 +154,8 @@ class Mutation:
         root, info: Info,
         data: inputs.UpdateVat
     ) -> outputs.Vat:
-        vat = await manager.select_related('created_by').filter(pk=data.id).afirst()
+        vats = manager.of(info.context.user).select_related('created_by')
+        vat = await vats.filter(pk=data.id).afirst()
         check(vat, 'ERR013')
         already_missing = vat.missing_fields
         utils.set_attributes(vat, data, ignored=['id'])
@@ -164,7 +169,7 @@ class Mutation:
     async def delete_vats(
         root, info: Info, ids: List[sb.ID]
     ) -> outputs.SuccessResponse:
-        await manager.filter(pk__in=ids).adelete()
+        await manager.of(info.context.user).filter(pk__in=ids).adelete()
         return outputs.SuccessResponse(success=True)
 
     @sb.mutation(description='ALL')

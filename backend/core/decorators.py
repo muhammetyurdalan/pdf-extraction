@@ -35,10 +35,11 @@ async def authenticate(info):
         raise Error('ERR003')
     except InvalidTokenError:
         raise Error('ERR002')
-    user = await User.objects.filter(
+    user = await User.objects.select_related('company').filter(
         email=decoded_token['email'], is_active=True
     ).afirst()
     check(user, 'ERR010')
+    check(user.company_id, 'ERR029')
     append_user(info.context, user)
     return user
 

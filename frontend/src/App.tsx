@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { api, getToken, setSignedOutHandler, setToken } from './api'
 import { Layout, SETTINGS_PATH } from './components/Layout'
+import { RegisterPage } from './pages/RegisterPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SignInPage } from './pages/SignInPage'
 import { VatsPage } from './pages/VatsPage'
@@ -22,14 +23,17 @@ export function App() {
 
   const user = useQuery({ queryKey: ['user'], queryFn: api.user, enabled: signedIn })
 
+  function signIn(token: string) {
+    setToken(token)
+    setSignedIn(true)
+  }
+
   if (!signedIn) {
     return (
-      <SignInPage
-        onSignIn={(token) => {
-          setToken(token)
-          setSignedIn(true)
-        }}
-      />
+      <Routes>
+        <Route path="/kurum-kaydi" element={<RegisterPage onSignIn={signIn} />} />
+        <Route path="*" element={<SignInPage onSignIn={signIn} />} />
+      </Routes>
     )
   }
   if (user.error) {

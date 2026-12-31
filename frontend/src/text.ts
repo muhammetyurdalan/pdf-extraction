@@ -24,6 +24,8 @@ export const FIELDS: Record<string, string> = {
   email: 'E-posta',
   first_name: 'Ad',
   last_name: 'Soyad',
+  name: 'Kurum unvanı',
+  tax_number: 'VKN / TCKN',
 }
 
 const ERRORS: Record<string, string> = {
@@ -47,6 +49,9 @@ const ERRORS: Record<string, string> = {
   ERR024: 'Kendi hesabınızı pasife alamaz veya rolünüzü değiştiremezsiniz.',
   ERR025: 'Bir Excel dosyasına sığmayacak kadar çok kayıt var. Dönem seçerek daraltın.',
   ERR026: 'Mevcut şifreniz hatalı.',
+  ERR028:
+    'Bu VKN/TCKN ile kayıtlı bir kurum var. Kurumunuzun yöneticisinden sizi kullanıcı olarak eklemesini isteyin.',
+  ERR029: 'Hesabınız bir kuruma bağlı değil. Kurumunuzun yöneticisine başvurun.',
   ERR027: 'Bu PDF bir faturaya benzemiyor. e-Fatura veya e-Arşiv faturası yükleyin.',
 }
 

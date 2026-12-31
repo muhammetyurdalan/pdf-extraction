@@ -1359,13 +1359,38 @@ dialog.drawer {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   min-height: 100dvh;
 }
-.sign-in form {
+.sign-in-side {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   align-content: center;
   justify-self: center;
   width: min(428px, 100%);
   padding: 32px 24px;
+}
+.sign-in form {
+  display: grid;
+  gap: 16px;
+}
+.sign-in-switch {
+  color: var(--muted);
+  text-align: center;
+}
+.sign-in-switch a {
+  color: light-dark(#175a96, #7fc0f2);
+  font-weight: 600;
+}
+.form-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.notice {
+  max-width: 664px;
+  padding: 10px 14px;
+  border: 1px solid var(--warning-line);
+  border-radius: 8px;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 .sign-in h1 {
   font-size: 28px;
@@ -1386,10 +1411,14 @@ dialog.drawer {
   font-size: 18px;
   font-weight: 700;
 }
-.sign-in form .sign-in-brand {
+.sign-in-side .sign-in-brand {
   display: none;
 }
 .sign-in-intro {
+  /* Registration is taller than the window: this side stays in view */
+  position: sticky;
+  top: 0;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1414,9 +1443,8 @@ dialog.drawer {
   .sign-in-intro {
     display: none;
   }
-  .sign-in form .sign-in-brand {
+  .sign-in-side .sign-in-brand {
     display: flex;
-    margin-bottom: 16px;
   }
 }
 @media (max-height: 640px) {

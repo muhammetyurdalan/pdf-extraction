@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../api'
 import { Field } from '../components/Dialog'
-import { HowItWorks } from '../components/HowItWorks'
+import { SplitLayout } from '../components/SplitLayout'
 import { getErrorText } from '../text'
 
 export function SignInPage({ onSignIn }: { onSignIn: (token: string) => void }) {
@@ -16,14 +17,8 @@ export function SignInPage({ onSignIn }: { onSignIn: (token: string) => void }) 
   }
 
   return (
-    <main className="sign-in">
-      <section className="sign-in-intro">
-        <Brand />
-        <h2>Faturayı yükleyin, KDV listeniz hazır olsun.</h2>
-        <HowItWorks />
-      </section>
+    <SplitLayout>
       <form onSubmit={submit}>
-        <Brand />
         <h1>Giriş yap</h1>
         <p>Devam etmek için hesabınıza girin.</p>
         <Field label="E-posta">
@@ -54,15 +49,9 @@ export function SignInPage({ onSignIn }: { onSignIn: (token: string) => void }) 
           {signIn.isPending ? 'Giriş yapılıyor…' : 'Giriş yap'}
         </button>
       </form>
-    </main>
-  )
-}
-
-function Brand() {
-  return (
-    <div className="sign-in-brand">
-      <img src="/favicon.svg" alt="" width="44" height="44" />
-      KDV Hesapla
-    </div>
+      <p className="sign-in-switch">
+        Kurumunuzun hesabı yok mu? <Link to="/kurum-kaydi">Kurum olarak kaydol</Link>
+      </p>
+    </SplitLayout>
   )
 }

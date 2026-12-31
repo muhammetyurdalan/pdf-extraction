@@ -23,12 +23,15 @@ class IsAuthorized(BasePermission):
         user = get_user(info.context)
         if not user:
             return False
-        return user.role == enums.Role.ADMIN or user.id == source.id
+        if user.id == source.id:
+            return True
+        return user.role == enums.Role.ADMIN and user.company_id == source.company_id
 
 
-def private():
+def private_email():
     extension = PermissionExtension(permissions=[IsAuthorized()], fail_silently=True)
-    return sbd.field(extensions=[extension])
+    # The permission needs the company, load it with the field
+    return sbd.field(extensions=[extension], only=['email', 'company_id'])
 
 
 @sb.type
@@ -49,12 +52,18 @@ class UserOrder:
     created_at: sb.auto
 
 
-@sbd.type(models.User, exclude=['password', 'last_login'])
+@sbd.type(models.Company, fields=['id', 'name', 'tax_number'])
+class Company:
+    pass
+
+
+@sbd.type(models.User, exclude=['password', 'last_login', 'is_superuser'])
 class User:
+    company: Optional[Company]
     role: Optional[enums.Role]
     color_scheme: Optional[enums.ColorScheme]
     name: Optional[str]
-    email: Optional[str] = private()
+    email: Optional[str] = private_email()
 
 
 @sb.type
@@ -136,7 +145,7 @@ class VatOrder:
     period: sb.auto
 
 
-@sbd.type(models.Vat, fields='__all__')
+@sbd.type(models.Vat, exclude=['company'])
 class Vat:
     created_by: Optional[User]
 
