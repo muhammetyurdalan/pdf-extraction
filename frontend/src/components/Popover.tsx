@@ -5,11 +5,20 @@ interface Props {
   label: ReactNode
   ariaLabel?: string
   panelClassName?: string
+  /** Side of the button the panel lines up with */
+  align?: 'start' | 'end'
   children: (close: () => void) => ReactNode
 }
 
 /** A button that opens a small panel below itself. Closes on Escape and on an outside click. */
-export function Popover({ className, label, ariaLabel, panelClassName, children }: Props) {
+export function Popover({
+  className,
+  label,
+  ariaLabel,
+  panelClassName,
+  align = 'start',
+  children,
+}: Props) {
   const [opened, setOpened] = useState(false)
   const root = useRef<HTMLSpanElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -26,10 +35,14 @@ export function Popover({ className, label, ariaLabel, panelClassName, children 
     const place = () => {
       const anchor = button.current!.getBoundingClientRect()
       const element = panel.current!
-      const left = Math.min(anchor.left, window.innerWidth - element.offsetWidth - 8)
+      const start = align === 'end' ? anchor.right - element.offsetWidth : anchor.left
+      const left = Math.min(start, window.innerWidth - element.offsetWidth - 8)
       element.style.left = `${Math.max(8, left)}px`
-      element.style.top = `${anchor.bottom + 6}px`
       element.style.maxHeight = `${Math.max(160, window.innerHeight - anchor.bottom - 16)}px`
+      // Above the button when only that side has room, as in the last rows of a table
+      const height = element.offsetHeight
+      const above = anchor.bottom + 6 + height > window.innerHeight && anchor.top > height + 14
+      element.style.top = `${above ? anchor.top - height - 6 : anchor.bottom + 6}px`
     }
     place()
     panel.current!.querySelector<HTMLElement>('input, button, a')?.focus()
@@ -39,7 +52,7 @@ export function Popover({ className, label, ariaLabel, panelClassName, children 
       removeEventListener('resize', place)
       removeEventListener('scroll', place, true)
     }
-  }, [opened])
+  }, [opened, align])
 
   useEffect(() => {
     if (!opened) return

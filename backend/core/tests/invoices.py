@@ -14,6 +14,11 @@ pdfmetrics.registerFont(
     TTFont('Vera', join(dirname(reportlab.__file__), 'fonts', 'Vera.ttf'))
 )
 STYLE = [('FONT', (0, 0), (-1, -1), 'Vera', 7), ('GRID', (0, 0), (-1, -1), 0.5, colors.black)]
+# Column lines in the header only, the items share one box
+OPEN_STYLE = [
+    STYLE[0], ('GRID', (0, 0), (-1, 0), 0.5, colors.black),
+    ('BOX', (0, 1), (-1, -1), 0.5, colors.black), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+]
 SELLER = [
     'ÖRNEK İNŞAAT MALZEMELERİ SANAYİ', 'VE TİCARET LTD. ŞTİ.',
     'ÇİÇEK MAH. 5. SOK. No: 1', 'Vergi Dairesi: KEPEZ', 'VKN: 1234567890'
@@ -35,7 +40,7 @@ TOTALS = [
 
 def make_invoice(
     number='ABC2026000000001', date='05-03-2026', kind='SATIS',
-    seller=SELLER, totals=TOTALS, items=ITEMS
+    seller=SELLER, totals=TOTALS, items=ITEMS, item_style=STYLE
 ):
     output = BytesIO()
     canvas = Canvas(output, pagesize=A4)
@@ -45,8 +50,10 @@ def make_invoice(
     for i, line in enumerate(BUYER):
         canvas.drawString(40, 700 - i * 11, line)
     meta = [['Fatura Tipi:', kind], ['Fatura No:', number], ['Fatura Tarihi:', date]]
-    for data, x, y in ((meta, 380, 640), (items, 40, 520), (totals, 330, 380)):
-        table = Table(data, style=STYLE)
+    for data, x, y, style in (
+        (meta, 380, 640, STYLE), (items, 40, 520, item_style), (totals, 330, 380, STYLE)
+    ):
+        table = Table(data, style=style)
         table.wrapOn(canvas, 500, 500)
         table.drawOn(canvas, x, y)
     canvas.save()

@@ -42,6 +42,19 @@ export const FileIcon = (p: Props) => (
   </Icon>
 )
 export const TrashIcon = (p: Props) => <Icon {...p}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></Icon>
+export const EyeIcon = (p: Props) => (
+  <Icon {...p}>
+    <path d="M2.5 12C4.6 8 8 6 12 6s7.4 2 9.5 6c-2.1 4-5.5 6-9.5 6s-7.4-2-9.5-6Z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </Icon>
+)
+export const DotsIcon = (p: Props) => (
+  <Icon {...p}>
+    <circle cx="5" cy="12" r="1" fill="currentColor" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+    <circle cx="19" cy="12" r="1" fill="currentColor" />
+  </Icon>
+)
 export const ChevronIcon = (p: Props) => <Icon {...p}><path d="m9 5 7 7-7 7" /></Icon>
 export const SearchIcon = (p: Props) => (
   <Icon {...p}>

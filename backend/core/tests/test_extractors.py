@@ -3,7 +3,7 @@ from decimal import Decimal
 from django.test import SimpleTestCase
 from core.errors import Error
 from core.extractors import extract_invoice
-from core.tests.invoices import make_blank, make_invoice
+from core.tests.invoices import make_blank, make_invoice, OPEN_STYLE
 
 
 class ExtractInvoiceTest(SimpleTestCase):
@@ -46,6 +46,30 @@ class ExtractInvoiceTest(SimpleTestCase):
         self.assertEqual(fields['non_withheld_vat_amount'], Decimal('100.00'))
         self.assertEqual(fields['withheld_vat_amount'], Decimal('100.00'))
         self.assertEqual(fields['deducted_vat_amount'], Decimal('200.00'))
+
+    def test_soft_hyphen_date(self):
+        fields = extract_invoice(make_invoice(date='07\xad 04\xad 2025')).fields
+        self.assertEqual(fields['invoice_date'], date(2025, 4, 7))
+        self.assertEqual(fields['period'], '202504')
+
+    def test_items_without_column_lines(self):
+        fields = extract_invoice(make_invoice(item_style=OPEN_STYLE, items=[
+            ['Malzeme / Hizmet\nAçıklaması', 'Miktar', 'Diğer Vergiler', 'Tutar'],
+            ['İNŞAAT\nDEMİRİ', '1.006 KG', 'Tevkifat (627\nDEMİR\nÇELİK)=\n50,00 TL', '500,00 TL'],
+            ['ŞAP BETONU', '10 M3', '', '500,00 TL'],
+        ])).fields
+        self.assertEqual(fields['goods_description'], 'İNŞAAT DEMİRİ, ŞAP BETONU')
+        self.assertEqual(fields['goods_quantity'], '1.006 KG, 10 M3')
+
+    def test_wrapped_withholding_label(self):
+        invoice = extract_invoice(make_invoice(kind='TEVKIFAT', totals=[
+            ['Mal Hizmet Toplam Tutarı', '1.000,00 TL'],
+            ['Hesaplanan KDV(%20)', '200,00 TL'],
+            ['Tevkifat DEMİR ÇELİK\nTESLİMİ (% 50,00 )', '100,00 TL'],
+            ['Vergiler Dahil Toplam Tutar', '1.200,00 TL'],
+        ]))
+        self.assertEqual(invoice.warnings, [])
+        self.assertEqual(invoice.fields['withheld_vat_amount'], Decimal('100.00'))
 
     def test_missing_withholding_warns(self):
         content = make_invoice(kind='TEVKIFAT')

@@ -9,7 +9,9 @@ import {
   ChevronIcon,
   CloseIcon,
   ColumnsIcon,
+  DotsIcon,
   DownloadIcon,
+  EyeIcon,
   FileIcon,
   FilterIcon,
   PencilIcon,
@@ -19,6 +21,7 @@ import {
 } from '../components/icons'
 import { Popover } from '../components/Popover'
 import { UploadDialog, type UploadResult } from '../components/UploadDialog'
+import { VatDetails } from '../components/VatDetails'
 import { isIncomplete, VatDialog } from '../components/VatDialog'
 import { formatDate, formatMoney, formatPeriod, getErrorText } from '../text'
 
@@ -199,7 +202,8 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
   const [summing, setSumming] = useState(false)
   const [editing, setEditing] = useState<Vat | 'new' | null>(null)
   const [uploading, setUploading] = useState<'pdf' | 'xls' | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const [viewing, setViewing] = useState<Vat | null>(null)
+  const [deleting, setDeleting] = useState<string[] | null>(null)
   const [notice, setNotice] = useState<UploadResult | null>(null)
 
   function select(ids: Iterable<string>) {
@@ -276,10 +280,10 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
     onSuccess: download,
   })
   const remove = useMutation({
-    mutationFn: () => api.deleteVats([...selected]),
-    onSuccess: () => {
-      select([])
-      setDeleting(false)
+    mutationFn: api.deleteVats,
+    onSuccess: (_, ids) => {
+      select([...selected].filter((id) => !ids.includes(id)))
+      setDeleting(null)
     },
   })
 
@@ -289,6 +293,7 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
   const pageCount = Math.max(1, Math.ceil(count / pageSize))
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.id))
   const selectedRows = rows.filter((row) => selected.has(row.id))
+  const deletingRow = deleting?.length === 1 && rows.find((row) => row.id === deleting[0])
   const columns = COLUMNS.filter((column) => visible.includes(column.key))
   const firstTotal = columns.findIndex((column) => column.total)
 
@@ -311,9 +316,14 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
     update({ sirala: `${key}-${next}` })
   }
 
+  function askDelete(ids: string[]) {
+    remove.reset()
+    setDeleting(ids)
+  }
+
   function openRow(event: MouseEvent, row: Vat) {
-    // Checkboxes have their own job, and selecting text is not a click
-    if ((event.target as Element).closest('.check') || getSelection()?.toString()) return
+    // Checkboxes and the row menu have their own job, and selecting text is not a click
+    if ((event.target as Element).closest('.check, .row-menu') || getSelection()?.toString()) return
     setEditing(row)
   }
 
@@ -485,7 +495,7 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
         <div className="selection">
           <span>{selected.size} kayıt seçildi</span>
           {canDelete && (
-            <button type="button" className="command danger" onClick={() => setDeleting(true)}>
+            <button type="button" className="command danger" onClick={() => askDelete([...selected])}>
               <TrashIcon /> Sil
             </button>
           )}
@@ -542,6 +552,9 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
                   </th>
                 )
               })}
+              <th className="row-menu">
+                <span className="visually-hidden">İşlemler</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -571,6 +584,42 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
                     )}
                   </td>
                 ))}
+                <td className="row-menu">
+                  <Popover
+                    className="icon-button"
+                    ariaLabel={`${row.invoiceNumber || row.sellerName || 'Numarasız'} kaydının işlemleri`}
+                    align="end"
+                    panelClassName="row-menu-panel"
+                    label={<DotsIcon />}
+                  >
+                    {(close) => (
+                      <>
+                        <button
+                          type="button"
+                          className="option menu"
+                          onClick={() => {
+                            close()
+                            setViewing(row)
+                          }}
+                        >
+                          <EyeIcon /> Görüntüle
+                        </button>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            className="option menu danger"
+                            onClick={() => {
+                              close()
+                              askDelete([row.id])
+                            }}
+                          >
+                            <TrashIcon /> Sil
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </Popover>
+                </td>
               </tr>
             ))}
           </tbody>
@@ -588,6 +637,7 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
                       )}
                   </td>
                 ))}
+                <td className="row-menu" />
               </tr>
             </tfoot>
           )}
@@ -674,6 +724,16 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
         </nav>
       </div>
 
+      {viewing && (
+        <VatDetails
+          vat={viewing}
+          onEdit={() => {
+            setViewing(null)
+            setEditing(viewing)
+          }}
+          onClose={() => setViewing(null)}
+        />
+      )}
       {editing && (
         <VatDialog
           vat={editing === 'new' ? undefined : editing}
@@ -699,13 +759,20 @@ export function VatsPage({ canDelete }: { canDelete: boolean }) {
       {deleting && (
         <FormDialog
           danger
-          title={`${selected.size} kayıt silinsin mi?`}
+          title={`${deleting.length} kayıt silinsin mi?`}
           submitLabel="Kalıcı olarak sil"
           pending={remove.isPending}
           error={remove.error}
-          onSubmit={() => remove.mutate()}
-          onClose={() => setDeleting(false)}
+          onSubmit={() => remove.mutate(deleting)}
+          onClose={() => setDeleting(null)}
         >
+          {deletingRow && (
+            <p className="span">
+              <strong>
+                {[deletingRow.invoiceNumber, deletingRow.sellerName].filter(Boolean).join(' · ')}
+              </strong>
+            </p>
+          )}
           <p className="span">Silinen kayıtlar geri getirilemez.</p>
         </FormDialog>
       )}

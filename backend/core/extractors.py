@@ -30,6 +30,11 @@ NOT_NAME = re.compile(
     r'\b(?:mah|mh|cad|cd|sok|sk|bulvari|blv|no|kat|tel|fax|faks|web|e-posta|vkn'
     r'|tckn|vergi|mersis|ticaret sicil|kapi)\b|\d{5}|[:/@]'
 )
+QUANTITY = re.compile(r'\d[\d.,]*\s*[^\W\d]*\.?[23]?')
+# Some vendors print every '-' as an invisible soft hyphen
+SOFT_HYPHEN = '\xad'
+WITHHELD = 'tevkifat'
+NOT_WITHHELD = r'tabi|matrah|tevkifat\s*(?:kodu|orani|sebebi)'
 ROUNDING = Decimal('0.05')
 
 
@@ -38,7 +43,7 @@ def fold(text):
 
 
 def clean(text):
-    return ' '.join((text or '').split())
+    return ' '.join((text or '').replace(SOFT_HYPHEN, '-').split())
 
 
 def parse_money(text):
@@ -133,6 +138,64 @@ def find_columns(row):
     return description, quantity, index('^birim$|^birimi$|olcu')
 
 
+def split_row(words, header, columns):
+    """Rows of an item area without column lines, cut at the header's columns."""
+    def column(word):
+        center = (word['x0'] + word['x1']) / 2
+        for i, cell in enumerate(header):
+            if cell and cell[0] <= center < cell[2]:
+                return i
+        return None
+
+    # Every quantity starts an item; the other cells are centred around it
+    lines = {}
+    for word in words:
+        if column(word) == columns[1]:
+            lines.setdefault(round(word['top']), []).append(word)
+    tops = [
+        top for top, line in sorted(lines.items())
+        if QUANTITY.fullmatch(' '.join(word['text'] for word in line))
+    ]
+    rows = [[''] * len(header) for _ in tops]
+    for word in words:
+        i = column(word)
+        if tops and i is not None:
+            nearest = min(range(len(tops)), key=lambda n: abs(tops[n] - word['top']))
+            rows[nearest][i] = f"{rows[nearest][i]} {word['text']}".strip()
+    return rows
+
+
+def read_tables(page):
+    tables = []
+    for table in page.find_tables():
+        rows, header, columns = [], None, None
+        for cells, row in zip(table.rows, table.extract()):
+            if found := find_columns(row):
+                header, columns = cells.cells, found
+            elif header and row[0] and not any(row[1:]) and MONEY.search(row[0]):
+                # Only the header has column lines, the items are one wide cell
+                left, _, right, _ = cells.cells[0]
+                if right - left > (table.bbox[2] - table.bbox[0]) * 0.9:
+                    words = page.crop(cells.cells[0], strict=False).extract_words()
+                    rows.extend(split_row(words, header, columns) or [row])
+                    continue
+            rows.append(row)
+        tables.append(rows)
+    return tables
+
+
+def find_withheld(tables):
+    """For labels that wrap, so that the amount is not on the label's line."""
+    for table in tables:
+        for row in table:
+            cells = [fold(clean(cell)) for cell in row if clean(cell)]
+            if len(cells) == 2:
+                amount = find_amount([' '.join(cells)], WITHHELD, NOT_WITHHELD)
+                if amount is not None:
+                    return amount
+    return None
+
+
 def find_items(tables):
     descriptions, quantities = [], []
     columns, width = None, None
@@ -160,7 +223,7 @@ def close(first, second):
     return abs(first - second) <= ROUNDING
 
 
-def find_totals(lines, text):
+def find_totals(lines, text, tables):
     warnings = []
     vat_label = (
         r'hesaplanan\s*(?:gercek\s*usulde\s*)?(?:kdv|k\.d\.v|katma\s*deger\s*vergisi)'
@@ -168,9 +231,9 @@ def find_totals(lines, text):
     )
     vats = find_amounts(lines, vat_label, exclude='tevkifat|matrah')
     vat = sum(vats) if vats else None
-    withheld = find_amount(
-        lines, 'tevkifat', exclude='tabi|matrah|tevkifat\\s*(?:kodu|orani|sebebi)'
-    )
+    withheld = find_amount(lines, WITHHELD, NOT_WITHHELD)
+    if withheld is None:
+        withheld = find_withheld(tables)
     gross = find_amount(lines, r'(?:mal|malzeme).{0,5}hizmet\s*toplam|ara\s*toplam')
     base = find_amount(lines, r'(?:kdv|vergi)\s*matrah')
     discount = find_amount(lines, r'toplam\s*(?:iskonto|indirim)') or Decimal(0)
@@ -207,7 +270,7 @@ def read_pdf(content):
             check(pages, 'ERR017')
             text = '\n'.join(page.extract_text() or '' for page in pages)
             check(text.strip(), 'ERR018')
-            tables = [table for page in pages for table in page.extract_tables()]
+            tables = [table for page in pages for table in read_tables(page)]
             return text, tables, find_seller(pages[0])
     except Error:
         raise
@@ -219,14 +282,14 @@ def read_pdf(content):
 def extract_invoice(content, period=None, allow_missing=False):
     """Missing or doubtful data raises ERR016 unless allow_missing is set."""
     text, tables, (seller_name, seller_tax_number) = read_pdf(content)
-    text = fold(text)
+    text = fold(text.replace(SOFT_HYPHEN, '-'))
     lines = text.split('\n')
     totals = [line for line in lines if re.search('toplam|odenecek|hesaplanan', line)]
     check(not any(FOREIGN_CURRENCY.search(line) for line in totals), 'ERR019')
 
     invoice_date = find_date(text)
     invoice_number = find_number(text)
-    net, vat, withheld, warnings = find_totals(lines, text)
+    net, vat, withheld, warnings = find_totals(lines, text, tables)
     found = (invoice_date, invoice_number, net, vat)
     check('fatura' in text and any(v is not None for v in found), 'ERR027')
     description, quantity = find_items(tables)
